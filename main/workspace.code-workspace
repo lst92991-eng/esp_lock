@@ -1,0 +1,12 @@
+{
+	"folders": [],
+	"settings": {
+		"files.associations": {
+			"example_ble_sec_gatts_demo.h": "c",
+			"main.h": "c",
+			"string.h": "c",
+			"config.h": "c",
+			"rgb.h": "c"
+		}
+	}
+}

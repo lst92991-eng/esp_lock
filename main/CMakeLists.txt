@@ -1,0 +1,20 @@
+idf_component_register(SRCS 
+                        "main.c"
+                        "Com/Com_Debug.c"
+                        "Dri/Dri_NVS.c"
+                        "Dri/Dri_BT.c"
+                        "Dri/Dri_Wifi.c"
+                        "Inf/Inf_BDR6120.c"
+                        "Inf/Inf_WTN6170.c"
+                        "Inf/Inf_SC12B.c"
+                        "Inf/Inf_WS2812.c"
+                        "Inf/Inf_FPM383.c"
+                        "App/App_IO.c"
+                        "App/App_Communication.c"
+                    INCLUDE_DIRS 
+                        "."
+                        "./Com"
+                        "./Dri"
+                        "./Inf"
+                        "./App"
+                    )
