@@ -1,11 +1,9 @@
+
 #include "App_IO.h"
 
 // ----------------------------全局变量声明区域--------------------------------------
 
 // ----------------------------全局变量声明区域--------------------------------------
-
-// 回调函数的声明
-callback_t admin_verify_cb = NULL;
 
 // 两个密码缓冲区
 static uint8_t first_buffer[100] = {0};
@@ -30,12 +28,48 @@ static void App_IO_Check_User(uint8_t keys[]);
 
 static Com_Status App_IO_Check_Admin(void);
 
+Com_Status App_IO_ReadKeys(uint8_t keys[]);
+
+
 // ----------------------------函数声明区域--------------------------------------
+
+//------------------------------------回调函数区---------------------------------
+
+// 验证管理员密码回调函数的声明
+callback_t admin_verify_cb = NULL;
+
+// 验证管理员密码回调函数初始化
+void App_IO_Reg_Adm_cb(callback_t cb)
+{
+    if (cb != NULL)
+    {
+        admin_verify_cb = cb;
+    }
+}
+
+// 判断两次密码一样回调函数的声明
+nvs_callback nvs_add_password = NULL;
+
+// 判断两次密码一样回调函数的初始化
+void App_IO_Reg_NVS_cb(nvs_callback cb)
+{
+
+    if (cb != NULL)
+    {
+        nvs_add_password = cb;
+    }
+}
+
+//------------------------------------回调函数区---------------------------------
+
+//----------------------------基本功能函数实现区域--------------------------------------
 
 // 缓冲区清零函数
 static void App_IO_Buffer_Clear(void)
 {
+
     memset(first_buffer, 0, 100);
+
     memset(second_buffer, 0, 100);
 }
 
@@ -138,24 +172,65 @@ static Com_Status App_IO_Check_Admin(void)
     }
 }
 
+// 验证两次密码相同的函数
+static void App_IO_Cmp_Password(char *key, char *value)
+{
+    if (strcmp(key, "ADMIN_PWD") == 0)
+    {
+
+        if (strcmp((char *)first_buffer, (char *)second_buffer) == 0)
+        {
+            esp_err_t err = Dri_NVS_WritePwd(ADMIN_KEY, (char *)first_buffer);
+            if (err == ESP_OK)
+            {
+                sayAddSucc();
+            }
+            else
+            {
+                sayAddFail();
+            }
+        }
+        else
+        {
+            sayAddFail();
+        }
+    }
+    else if (strcmp(key, (char* )first_buffer) == 0)
+    {
+       
+        // 判读两次输入的密码是否相同
+        if (strcmp((char *)first_buffer, (char *)second_buffer) != 0)
+        {
+            sayAddFail();
+            return;
+        }
+
+        // 将用户密码写入FLASH
+        esp_err_t err = Dri_NVS_WritePwd((char *)first_buffer, "0");
+        if (err == ESP_OK)
+        {
+            sayAddSucc();
+        }
+        else
+        {
+            sayAddFail();
+        }
+    }
+}
+
 // 管理员是否存在判断函数
 static inline bool App_IO_AdminExists(void)
 {
     return (Dri_NVS_IsPwdExists(ADMIN_KEY) == ESP_OK);
 }
 
-// 回调函数初始化
-void App_IO_Reg_Adm_cb(callback_t cb)
-{
-    if (cb != NULL)
-    {
-        admin_verify_cb = cb;
-    }
-}
+//----------------------------基本功能函数实现区域--------------------------------------
+
 
 // --------------------四大基础功能函数---------------------------
 static void App_IO_Add_Admin(void)
 {
+
     if (App_IO_AdminExists())
     {
         sayAdminFull();
@@ -184,22 +259,7 @@ static void App_IO_Add_Admin(void)
             break;
         case Com_OK:
             // 4.对比两次结果,根据结果处理
-            if (strcmp((char *)first_buffer, (char *)second_buffer) == 0)
-            {
-                esp_err_t err = Dri_NVS_WritePwd(ADMIN_KEY, (char *)first_buffer);
-                if (err == ESP_OK)
-                {
-                    sayAddSucc();
-                }
-                else
-                {
-                    sayAddFail();
-                }
-            }
-            else
-            {
-                sayAddFail();
-            }
+            App_IO_Cmp_Password("ADMIN_PWD", 0);
             break;
         default:
             break;
@@ -294,23 +354,7 @@ static void App_IO_Add_User(void)
         return;
     }
 
-    // 判读两次输入的密码是否相同
-    if (strcmp((char *)first_buffer, (char *)second_buffer) != 0)
-    {
-        sayAddFail();
-        return;
-    }
-
-    // 将用户密码写入FLASH
-    esp_err_t err = Dri_NVS_WritePwd((char *)first_buffer, "0");
-    if (err == ESP_OK)
-    {
-        sayAddSucc();
-    }
-    else
-    {
-        sayAddFail();
-    }
+   App_IO_Cmp_Password((char *)first_buffer, "0");
 
     // 情况缓存
     App_IO_Buffer_Clear();
@@ -626,4 +670,6 @@ void App_IO_Init()
 
     // 注册  管理员密码验证  回调函数
     App_IO_Reg_Adm_cb(App_IO_Check_Admin);
+
+    App_IO_Reg_NVS_cb(App_IO_Cmp_Password);
 }

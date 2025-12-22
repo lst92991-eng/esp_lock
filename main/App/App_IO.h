@@ -16,11 +16,18 @@
 #define ADMIN_KEY "ADMIN_PWD"
 
 
+
+
 typedef Com_Status (*callback_t)(void);
 
-extern TaskHandle_t fingerTaskHandler;
+void App_IO_Reg_Adm_cb(callback_t cb);
 
-void App_IO_Init();
+typedef void (*nvs_callback)(char* key, char* value);
+
+void App_IO_Reg_NVS_cb(nvs_callback cb);
+
+
+extern TaskHandle_t fingerTaskHandler;
 
 Com_Status App_IO_ReadKeys(uint8_t keys[]);
 
@@ -28,7 +35,7 @@ void App_IO_HandleKeys(uint8_t keys[]);
 
 void App_IO_HandleFinger(void);
 
-void App_IO_Reg_Adm_cb(callback_t cb);
+void App_IO_Init();
 
 
 #endif
